@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Endless Runner</title>
+
+<style>
+body{
+    margin:0;
+    background:#87CEEB;
+    overflow:hidden;
+    font-family:Arial,sans-serif;
+}
+
+#game{
+    position:relative;
+    width:100vw;
+    height:400px;
+    overflow:hidden;
+}
+
+#ground{
+    position:absolute;
+    bottom:0;
+    width:100%;
+    height:80px;
+    background:#4CAF50;
+}
+
+#score{
+    position:absolute;
+    top:20px;
+    left:20px;
+    font-size:28px;
+    font-weight:bold;
+    color:white;
+}
+
+#message{
+    position:absolute;
+    top:45%;
+    width:100%;
+    text-align:center;
+    font-size:40px;
+    color:white;
+    display:none;
+}
+</style>
+</head>
+
+<body>
+
+<div id="game">
+    <div id="score">Score: 0</div>
+    <div id="message">Game Over! Press R to Restart</div>
+    <div id="ground"></div>
+</div>
+
+<script>
+//======================
+// Abstract Base Class
+//======================
+class GameObject{
+    constructor(x,y,width,height,color){
+        if(new.target===GameObject){
+            throw new Error("GameObject is abstract.");
+        }
+
+        this.x=x;
+        this.y=y;
+        this.width=width;
+        this.height=height;
+
+        this.element=document.createElement("div");
+        this.element.style.position="absolute";
+        this.element.style.background=color;
+
+        this.element.style.width=width+"px";
+        this.element.style.height=height+"px";
+
+        document.getElementById("game").appendChild(this.element);
+        this.draw();
+    }
+
+    draw(){
+        this.element.style.left=this.x+"px";
+        this.element.style.top=this.y+"px";
+    }
+
+    update(){}
+}
+
+//======================
+// Player Class
+//======================
+class Player extends GameObject{
+
+    constructor(){
+        super(100,260,40,60,"red");
+
+        this.velocity=0;
+        this.gravity=0.8;
+        this.jumpPower=-15;
+        this.ground=260;
+    }
+
+    jump(){
+        if(this.y>=this.ground){
+            this.velocity=this.jumpPower;
+        }
+    }
+
+    update(){
+        this.velocity+=this.gravity;
+        this.y+=this.velocity;
+
+        if(this.y>this.ground){
+            this.y=this.ground;
+            this.velocity=0;
+        }
+
+        this.draw();
+    }
+}
+
+//======================
+// Obstacle Class
+//======================
+class Obstacle extends GameObject{
+
+    constructor(){
+        super(window.innerWidth,290,30,30,"black");
+        this.speed=8;
+    }
+
+    update(){
+        this.x-=this.speed;
+        this.draw();
+    }
+}
+
+//======================
+// Game
+//======================
+const game=document.getElementById("game");
+const scoreText=document.getElementById("score");
+const message=document.getElementById("message");
+
+let player;
+let obstacles=[];
+let score=0;
+let running=true;
+
+function startGame(){
+
+    player=new Player();
+    obstacles=[];
+    score=0;
+    running=true;
+
+    message.style.display="none";
+
+    setInterval(()=>{
+        if(running){
+            obstacles.push(new Obstacle());
+        }
+    },1500);
+
+    requestAnimationFrame(loop);
+}
+
+function collision(a,b){
+
+    return (
+        a.x < b.x+b.width &&
+        a.x+a.width > b.x &&
+        a.y < b.y+b.height &&
+        a.y+a.height > b.y
+    );
+
+}
+
+function loop(){
+
+    if(!running) return;
+
+    player.update();
+
+    score++;
+    scoreText.innerHTML="Score: "+score;
+
+    obstacles.forEach((o,index)=>{
+
+        o.update();
+
+        if(collision(player,o)){
+            running=false;
+            message.style.display="block";
+        }
+
+        if(o.x<-50){
+            o.element.remove();
+            obstacles.splice(index,1);
+        }
+
+    });
+
+    requestAnimationFrame(loop);
+
+}
+
+document.addEventListener("keydown",(e)=>{
+
+    if(e.code==="Space"){
+        player.jump();
+    }
+
+    if(e.key==="r" || e.key==="R"){
+        location.reload();
+    }
+
+});
+
+startGame();
+</script>
+
+</body>
+</html>
